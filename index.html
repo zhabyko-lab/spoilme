@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spoilme — BizDev Affiliate Scoring</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0F1117;--bg2:#1A1F2E;--bg3:#252B3A;--bg4:#2E3547;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#F0F0F0;--text2:#9A9AAF;--text3:#5A5A6E;
+  --accent:#E8515A;--green:#1DB97A;--amber:#F5A623;--red:#E24B4A;--blue:#4A9EDD;
+  --green-bg:rgba(29,185,122,0.1);--amber-bg:rgba(245,166,35,0.1);--red-bg:rgba(226,75,74,0.1);
+  --r:12px;--r-sm:8px;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+.page{max-width:980px;margin:0 auto;padding:2rem 1.5rem 5rem}
+.logo{font-size:20px;font-weight:700;color:var(--accent);letter-spacing:-.5px}
+.tagline{font-size:12px;color:var(--text3);margin-bottom:2rem;margin-top:2px}
+.steps{display:flex;gap:8px;margin-bottom:1.75rem;flex-wrap:wrap}
+.step{padding:5px 16px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:0.5px solid var(--border2);color:var(--text2);background:transparent;transition:all .15s}
+.step.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.step.done{border-color:var(--green);color:var(--green)}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r);padding:1.25rem;margin-bottom:12px}
+.card-title{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem}
+.sec{background:var(--bg3);border-radius:var(--r-sm);padding:.875rem 1rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:640px){.grid2,.grid3,.grid4{grid-template-columns:1fr 1fr}}
+@media(max-width:380px){.grid3,.grid4{grid-template-columns:1fr}}
+.rinp{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rinp:last-child{margin-bottom:0}
+.rinp label{font-size:13px;color:var(--text2);flex:1;min-width:0}
+.rinp input[type=range]{-webkit-appearance:none;width:120px;height:4px;background:var(--bg4);border-radius:2px;outline:none;flex-shrink:0}
+.rinp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);cursor:pointer}
+.rinp input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--accent);border:none;cursor:pointer}
+.num{font-size:13px;font-weight:600;color:var(--text);min-width:64px;text-align:right}
+.tier-card{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--r-sm);padding:1rem}
+.tier-title{font-size:12px;font-weight:600;margin-bottom:.75rem}
+.tier-A .tier-title{color:#F5A623}.tier-B .tier-title{color:#4A9EDD}.tier-C .tier-title{color:var(--text2)}
+.ml{font-size:11px;color:var(--text2);margin-bottom:3px}
+.mv{font-size:18px;font-weight:600;color:var(--text)}
+.mv.pos{color:var(--green)}.mv.neg{color:var(--red)}.mv.amb{color:var(--amber)}
+.big{font-size:32px;font-weight:700;letter-spacing:-1px}
+.verdict{border-radius:var(--r-sm);padding:.875rem 1rem;font-size:13px;font-weight:500;margin-top:1rem}
+.verdict.ok{background:var(--green-bg);color:var(--green)}
+.verdict.warn{background:var(--amber-bg);color:var(--amber)}
+.verdict.bad{background:var(--red-bg);color:var(--red)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:var(--r-sm);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{opacity:.9}
+.btn-sec{background:var(--bg3);color:var(--text2);border:0.5px solid var(--border2)}.btn-sec:hover{color:var(--text)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text3);padding:6px 8px;text-align:center;border-bottom:0.5px solid var(--border)}
+th:first-child{text-align:left}
+td{padding:6px 8px;text-align:center;border-top:0.5px solid var(--border);color:var(--text)}
+td:first-child{text-align:left;color:var(--text2)}
+.cg{background:rgba(29,185,122,0.13);color:#1DB97A}
+.ca{background:rgba(245,166,35,0.11);color:#F5A623}
+.cr{background:rgba(226,75,74,0.11);color:#E24B4A}
+/* Offer matrix */
+.matrix-cell{
+  padding:8px 6px;border-radius:var(--r-sm);cursor:pointer;
+  text-align:center;border:1.5px solid transparent;
+  transition:all .15s;user-select:none;
+}
+.matrix-cell:hover{opacity:.85;transform:scale(1.03)}
+.matrix-cell.selected{border-color:var(--blue)!important;box-shadow:0 0 0 2px rgba(74,158,221,0.3)}
+.matrix-cell .pct{font-size:14px;font-weight:700}
+.matrix-cell .net{font-size:10px;opacity:.8;margin-top:2px}
+.matrix-cell .sp{font-size:11px;font-weight:500;margin-top:3px}
+.offer-grid{display:grid;gap:6px;margin-top:8px}
+.divider{border:none;border-top:0.5px solid var(--border);margin:1.25rem 0}
+.footnote{font-size:11px;color:var(--text3);margin-top:8px}
+.input-group{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.input-group label{font-size:12px;color:var(--text2)}
+.input-group input[type=text]{background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r-sm);padding:8px 10px;color:var(--text);font-size:13px;outline:none;width:100%}
+.input-group input[type=text]:focus{border-color:var(--accent)}
+.selected-offer{background:var(--bg3);border-radius:var(--r-sm);padding:.875rem 1rem;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="logo">Spoilme</div>
+<div class="tagline">BizDev · Affiliate Pre-Deal Scoring</div>
+<div class="steps">
+  <button class="step active" onclick="goStep(1)">1 · Агентство</button>
+  <button class="step" onclick="goStep(2)">2 · Условия</button>
+  <button class="step" onclick="goStep(3)">3 · Скоринг</button>
+</div>
+
+<!-- ══ STEP 1 ══════════════════════════════════════════════════════════ -->
+<div id="step1" class="panel active">
+  <div class="card">
+    <div class="card-title">общие данные</div>
+    <div class="grid2">
+      <div class="input-group">
+        <label>Название агентства / affiliate</label>
+        <input type="text" id="aff_name" placeholder="Agency X">
+      </div>
+      <div class="input-group">
+        <label>Источник данных / комментарий</label>
+        <input type="text" id="aff_note" placeholder="со слов BizDev, из презентации...">
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="card-title">платформенные параметры (Spoilme)</div>
+    <div class="grid2" style="gap:1.5rem">
+      <div>
+        <div class="rinp">
+          <label>Spoilme split (% от GMV)</label>
+          <input type="range" id="sp_fee" min="5" max="40" step="0.5" value="20">
+          <span class="num" id="sp_fee_o">20%</span>
+        </div>
+        <div class="rinp">
+          <label>Stripe rate на фана (% от GMV) — инфо</label>
+          <input type="range" id="proc_pct" min="1" max="6" step="0.1" value="3.6">
+          <span class="num" id="proc_pct_o">3.6%</span>
+        </div>
+        <div class="rinp">
+          <label>Stripe flat fee на фана / txn ($) — инфо</label>
+          <input type="range" id="proc_flat" min="0" max="1" step="0.05" value="0.30">
+          <span class="num" id="proc_flat_o">$0.30</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">модели агентства — три тира</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:1rem">Если не знаешь точно — ставь всё в Tier B.</div>
+    <div class="grid3">
+      <div class="tier-card tier-A">
+        <div class="tier-title">Tier A — топ модели</div>
+        <div class="rinp"><label>Кол-во</label><input type="range" id="a_n" min="0" max="20" step="1" value="2"><span class="num" id="a_n_o">2</span></div>
+        <div class="rinp"><label>Avg GMV/мес ($)</label><input type="range" id="a_gmv" min="1000" max="30000" step="500" value="8000"><span class="num" id="a_gmv_o">$8,000</span></div>
+        <div class="rinp"><label>Churn/мес (%)</label><input type="range" id="a_cch" min="0" max="20" step="1" value="3"><span class="num" id="a_cch_o">3%</span></div>
+        <div class="rinp"><label>Avg txn/мес</label><input type="range" id="a_txn" min="1" max="20" step="1" value="6"><span class="num" id="a_txn_o">6</span></div>
+      </div>
+      <div class="tier-card tier-B">
+        <div class="tier-title">Tier B — средние</div>
+        <div class="rinp"><label>Кол-во</label><input type="range" id="b_n" min="0" max="50" step="1" value="5"><span class="num" id="b_n_o">5</span></div>
+        <div class="rinp"><label>Avg GMV/мес ($)</label><input type="range" id="b_gmv" min="200" max="8000" step="100" value="2500"><span class="num" id="b_gmv_o">$2,500</span></div>
+        <div class="rinp"><label>Churn/мес (%)</label><input type="range" id="b_cch" min="0" max="20" step="1" value="5"><span class="num" id="b_cch_o">5%</span></div>
+        <div class="rinp"><label>Avg txn/мес</label><input type="range" id="b_txn" min="1" max="15" step="1" value="4"><span class="num" id="b_txn_o">4</span></div>
+      </div>
+      <div class="tier-card tier-C">
+        <div class="tier-title">Tier C — хвост</div>
+        <div class="rinp"><label>Кол-во</label><input type="range" id="c_n" min="0" max="100" step="1" value="8"><span class="num" id="c_n_o">8</span></div>
+        <div class="rinp"><label>Avg GMV/мес ($)</label><input type="range" id="c_gmv" min="50" max="2000" step="50" value="500"><span class="num" id="c_gmv_o">$500</span></div>
+        <div class="rinp"><label>Churn/мес (%)</label><input type="range" id="c_cch" min="0" max="25" step="1" value="8"><span class="num" id="c_cch_o">8%</span></div>
+        <div class="rinp"><label>Avg txn/мес</label><input type="range" id="c_txn" min="1" max="10" step="1" value="2"><span class="num" id="c_txn_o">2</span></div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="grid4">
+      <div class="sec"><div class="ml">Всего моделей</div><div class="mv" id="tot_models">—</div></div>
+      <div class="sec"><div class="ml">GMV M1</div><div class="mv" id="gmv_m1">—</div></div>
+      <div class="sec"><div class="ml">GMV M12 (с churn)</div><div class="mv" id="gmv_m12">—</div></div>
+      <div class="sec"><div class="ml">Tier A доля GMV</div><div class="mv" id="tier_a_pct">—</div></div>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;margin-top:8px">
+    <button class="btn btn-primary" onclick="goStep(2)">Далее → выбрать условия</button>
+  </div>
+</div>
+
+<!-- ══ STEP 2 ══════════════════════════════════════════════════════════ -->
+<div id="step2" class="panel">
+  <div class="card">
+    <div class="card-title">выбери условия — кликни на ячейку</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+      <div style="font-size:12px;color:var(--text2)">% = affiliate fee от GMV · в ячейке: margin % и net $ за период выплат</div>
+      <div id="gmv_tier_label" style="font-size:11px;font-weight:600;padding:3px 10px;border-radius:4px;background:rgba(74,158,221,0.15);color:#4A9EDD">—</div>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="offer_matrix_tbl" style="border-collapse:separate;border-spacing:4px">
+        <thead id="offer_head"></thead>
+        <tbody id="offer_body"></tbody>
+      </table>
+    </div>
+    <div class="footnote">цвет зависит от размера GMV агентства — пороги показаны над матрицей · клик = выбрать условия</div>
+
+    <div class="selected-offer" id="selected_offer" style="display:none">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:6px">ВЫБРАННЫЕ УСЛОВИЯ</div>
+      <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+        <div>
+          <div style="font-size:11px;color:var(--text2)">Affiliate fee</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text)" id="sel_pct">—</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text2)">Срок</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text)" id="sel_dur">—</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text2)">Spoilme margin</div>
+          <div style="font-size:22px;font-weight:700" id="sel_margin">—</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text2)">Spoilme net за период</div>
+          <div style="font-size:22px;font-weight:700;color:var(--green)" id="sel_net">—</div>
+        </div>
+        <div style="margin-left:auto">
+          <button class="btn btn-primary" onclick="goStep(3)">Скоринг →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-start;margin-top:8px">
+    <button class="btn btn-sec" onclick="goStep(1)">← Агентство</button>
+  </div>
+</div>
+
+<!-- ══ STEP 3 ══════════════════════════════════════════════════════════ -->
+<div id="step3" class="panel">
+  <div class="card" id="score_header">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+      <div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:4px">Affiliate</div>
+        <div style="font-size:20px;font-weight:700" id="sc_name">—</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px" id="sc_note">—</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div style="font-size:12px;color:var(--text2);text-align:right">
+          <span id="sc_conditions" style="font-weight:600;color:var(--text)">—</span>
+        </div>
+        <div id="sc_badge" style="font-size:13px;font-weight:700;padding:7px 16px;border-radius:var(--r-sm)">—</div>
+      </div>
+    </div>
+    <div class="verdict" id="sc_verdict">—</div>
+  </div>
+
+  <div class="grid4">
+    <div class="sec"><div class="ml">Total GMV за 60 мес</div><div class="mv" id="sc_gmv">—</div></div>
+    <div class="sec"><div class="ml">Spoilme gross rev за 60 мес (20% GMV)</div><div class="mv" id="sc_gross">—</div></div>
+    <div class="sec"><div class="ml">Affiliate fee за 60 мес (после срока=$0)</div><div class="mv neg" id="sc_aff">—</div></div>
+    <div class="sec"><div class="ml">Spoilme net за 60 мес</div><div class="mv" id="sc_net">—</div></div>
+  </div>
+
+  <div class="grid2" style="margin-top:12px">
+    <div class="sec">
+      <div class="ml">Margin в период выплат (% от GMV)</div>
+      <div class="big" id="sc_mg">—</div>
+    </div>
+    <div class="sec">
+      <div class="ml">Spoilme net за 60 мес / мес в среднем</div>
+      <div class="big" id="sc_mgv">—</div>
+    </div>
+  </div>
+
+  <!-- Deviation table -->
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">если реальный GMV отличается от заявленного</div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead id="dev_head"></thead>
+      <tbody id="dev_body"></tbody>
+    </table>
+    </div>
+    <div class="footnote">пороги зависят от GMV агентства (малое/среднее/крупное/enterprise)</div>
+  </div>
+
+  <!-- Monthly table -->
+  <div class="card" style="margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:10px">
+      <div class="card-title" style="margin-bottom:0">P&L по месяцам</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:12px;color:var(--text2)">Мин. выплата affiliate ($)</span>
+        <input type="number" id="min_pay" value="100" min="0" max="10000" step="10"
+          style="width:80px;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r-sm);padding:5px 8px;color:var(--text);font-size:13px;font-weight:600;outline:none;text-align:right">
+      </div>
+    </div>
+    <div id="cutoff_note" style="display:none;margin-bottom:10px"></div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th style="text-align:left">Мес</th><th>Активных</th><th>GMV</th>
+        <th>Gross rev</th><th>Processing (на фане)</th><th>Affiliate fee</th><th>CM мес</th><th>CM кум.</th>
+      </tr></thead>
+      <tbody id="sc_tbl"></tbody>
+    </table>
+    </div>
+    <div class="footnote">🔴 = affiliate fee ниже минимального порога</div>
+  </div>
+
+  <!-- Tier breakdown -->
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">вклад по тирам — GMV и Spoilme net за 60 мес</div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th style="text-align:left">Тир</th><th>M1</th><th>M60</th>
+        <th>GMV за 60 мес</th><th>Доля GMV</th><th>Gross rev</th><th>Net (после proc+aff)</th>
+      </tr></thead>
+      <tbody id="tier_tbl"></tbody>
+    </table>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-start;margin-top:8px">
+    <button class="btn btn-sec" onclick="goStep(2)">← Условия</button>
+  </div>
+</div>
+</div>
+
+<script>
+const MONTHS=60;
+let SEL_PCT=1, SEL_DUR=12;  // selected offer
+
+function fmt(n){return '$'+Math.round(Math.abs(n)).toLocaleString('ru-RU')}
+function fmtk(n){
+  const a=Math.abs(n),s=n<0?'-':'';
+  if(a>=1000000)return s+'$'+(a/1000000).toFixed(2)+'M';
+  if(a>=1000)return s+'$'+(a/1000).toFixed(1)+'K';
+  return s+'$'+Math.round(a).toLocaleString('ru-RU');
+}
+function fmtp(n){return (Math.round(n*1000)/10).toFixed(1)+'%'}
+
+function getTier(t){
+  return{n:+document.getElementById(t+'_n').value,
+    gmv:+document.getElementById(t+'_gmv').value,
+    cch:+document.getElementById(t+'_cch').value/100,
+    txn:+document.getElementById(t+'_txn').value};
+}
+
+function computeTier(p,sp_fee,proc_pct,proc_flat,aff_pct,aff_dur){
+  // New model: fan pays GMV + Stripe fee (on fan)
+  // GMV splits: creator 80% / Spoilme 20%
+  // Spoilme net = GMV * 20% (no Stripe deduction — paid by fan)
+  let active=p.n,tot_gmv=0,gross=0,stripe=0,aff=0,net=0;
+  const rows=[];
+  for(let m=1;m<=MONTHS;m++){
+    if(m>1) active=Math.max(0,active*(1-p.cch));
+    const g=active*p.gmv;
+    const gr=g*sp_fee;          // Spoilme 20% of GMV
+    const st=0;                 // Stripe paid by fan — not Spoilme cost
+    const af=m<=aff_dur?g*aff_pct:0;
+    const cm=gr-af;             // no Stripe deduction
+    tot_gmv+=g;gross+=gr;stripe+=st;aff+=af;net+=cm;
+    rows.push({m,active,g,gr,st,af,cm,cum:net});
+  }
+  return{tot_gmv,gross,stripe,aff,net,rows,n0:p.n};
+}
+
+function computeAll(aff_pct,aff_dur,gmv_scale){
+  const sp_fee=+document.getElementById('sp_fee').value/100;
+  const proc_pct=+document.getElementById('proc_pct').value/100;  // kept for display only
+  const proc_flat=+document.getElementById('proc_flat').value;    // kept for display only
+  const scale=gmv_scale||1;
+  const tiers=['a','b','c'].map(t=>{
+    const p=getTier(t);
+    return computeTier({...p,gmv:p.gmv*scale},sp_fee,proc_pct,proc_flat,aff_pct,aff_dur);
+  });
+  const merged=[];
+  for(let i=0;i<MONTHS;i++){
+    const active=tiers.reduce((s,t)=>s+t.rows[i].active,0);
+    const g=tiers.reduce((s,t)=>s+t.rows[i].g,0);
+    const gr=tiers.reduce((s,t)=>s+t.rows[i].gr,0);
+    const st=tiers.reduce((s,t)=>s+t.rows[i].st,0);
+    const af=tiers.reduce((s,t)=>s+t.rows[i].af,0);
+    const cm=tiers.reduce((s,t)=>s+t.rows[i].cm,0);
+    const cum=tiers.reduce((s,t)=>s+t.rows[i].cum,0);
+    merged.push({m:i+1,active,g,gr,st,af,cm,cum});
+  }
+  const tot_gmv=tiers.reduce((s,t)=>s+t.tot_gmv,0);
+  const gross=tiers.reduce((s,t)=>s+t.gross,0);
+  const stripe=tiers.reduce((s,t)=>s+t.stripe,0);
+  const aff_total=merged.reduce((s,r)=>s+r.af,0);
+  const sp_net=tiers.reduce((s,t)=>s+t.net,0);
+  const active_months=Math.min(aff_dur,MONTHS);
+  const gmv_active=merged.slice(0,active_months).reduce((s,r)=>s+r.g,0);
+  const net_active=merged.slice(0,active_months).reduce((s,r)=>s+r.cm,0);
+  const margin_active=gmv_active>0?net_active/gmv_active:0;
+  return{tiers,merged,tot_gmv,gross,stripe,aff_total,sp_net,
+    margin_active,gmv_active,net_active,active_months};
+}
+
+function goStep(n){
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('active',i===n-1));
+  document.querySelectorAll('.step').forEach((s,i)=>{
+    s.classList.remove('active','done');
+    if(i===n-1)s.classList.add('active');
+    else if(i<n-1)s.classList.add('done');
+  });
+  if(n===2)renderMatrix();
+  if(n===3)renderScoring();
+  window.scrollTo(0,0);
+}
+
+function renderStep1(){
+  const sp_fee=+document.getElementById('sp_fee').value/100;
+  const proc_pct=+document.getElementById('proc_pct').value/100;
+  document.getElementById('sp_fee_o').textContent=Math.round(sp_fee*100)+'%';
+  document.getElementById('proc_pct_o').textContent=(proc_pct*100).toFixed(1)+'%';
+  document.getElementById('proc_flat_o').textContent='$'+(+document.getElementById('proc_flat').value).toFixed(2);
+
+  ['a','b','c'].forEach(t=>{
+    document.getElementById(t+'_n_o').textContent=document.getElementById(t+'_n').value;
+    document.getElementById(t+'_gmv_o').textContent='$'+parseInt(document.getElementById(t+'_gmv').value).toLocaleString('ru-RU');
+    document.getElementById(t+'_cch_o').textContent=document.getElementById(t+'_cch').value+'%';
+    document.getElementById(t+'_txn_o').textContent=document.getElementById(t+'_txn').value;
+  });
+  const a=getTier('a'),b=getTier('b'),c=getTier('c');
+  const tot=a.n+b.n+c.n;
+  const gmv1=a.n*a.gmv+b.n*b.gmv+c.n*c.gmv;
+  const a12=Math.round(a.n*Math.pow(1-a.cch,11));
+  const b12=Math.round(b.n*Math.pow(1-b.cch,11));
+  const c12=Math.round(c.n*Math.pow(1-c.cch,11));
+  const gmv12=a12*a.gmv+b12*b.gmv+c12*c.gmv;
+  document.getElementById('tot_models').textContent=tot+' моделей';
+  document.getElementById('gmv_m1').textContent=fmtk(gmv1);
+  document.getElementById('gmv_m12').textContent=fmtk(gmv12);
+  document.getElementById('tier_a_pct').textContent=gmv1>0?fmtp(a.n*a.gmv/gmv1):'—';
+}
+
+function getThresholds(){
+  // Dynamic thresholds based on GMV M1
+  const a=getTier('a'),b=getTier('b'),c=getTier('c');
+  const gmv_m1=a.n*a.gmv+b.n*b.gmv+c.n*c.gmv;
+  if(gmv_m1>=500000) return {green:0.15, amber:0.24, label:'Enterprise (>$500K/мес)'};
+  if(gmv_m1>=200000) return {green:0.20, amber:0.30, label:'Крупное ($200K–$500K/мес)'};
+  if(gmv_m1>=50000)  return {green:0.25, amber:0.39, label:'Среднее ($50K–$200K/мес)'};
+  return {green:0.35, amber:0.49, label:'Малое (<$50K/мес)'};
+}
+
+function renderMatrix(){
+  const pcts=[1,2,3,4,5,6,7,8,9,10];
+  const durs=[6,12,18,24,36,60];
+  const dlabels=['6 мес','12 мес','18 мес','24 мес','36 мес','60 мес (lifetime)'];
+  // Show GMV tier
+  const thr_info=getThresholds();
+  const tlabel=document.getElementById('gmv_tier_label');
+  if(tlabel) tlabel.textContent=thr_info.label+' · зел ≤'+Math.round(thr_info.green*100)+'% · жёл ≤'+Math.round(thr_info.amber*100)+'% дохода';
+
+  const th=document.getElementById('offer_head');
+  const tb=document.getElementById('offer_body');
+  th.innerHTML='<tr><th>% \\ Срок</th>'+dlabels.map(d=>`<th>${d}</th>`).join('')+'</tr>';
+  tb.innerHTML='';
+  for(const p of pcts){
+    const tr=document.createElement('tr');
+    let cells=`<td style="font-weight:600">${p}%</td>`;
+    for(let di=0;di<durs.length;di++){
+      const dv=durs[di];
+      const r=computeAll(p/100,dv);
+      const mv=r.margin_active*100;
+      const sp_fee_v=+document.getElementById('sp_fee').value/100;
+      const aff_share_pct=(p/100)/sp_fee_v;
+      const thr=getThresholds();
+      const bg=aff_share_pct<=thr.green?'rgba(29,185,122,0.13)':(aff_share_pct<=thr.amber?'rgba(245,166,35,0.11)':'rgba(226,75,74,0.11)');
+      const fg=aff_share_pct<=thr.green?'#1DB97A':(aff_share_pct<=thr.amber?'#F5A623':'#E24B4A');
+      const isSel=Math.abs(p-SEL_PCT)<0.05&&dv===SEL_DUR;
+      cells+=`<td style="padding:4px">
+        <div class="matrix-cell ${isSel?'selected':''}"
+          style="background:${bg};color:${fg}"
+          onclick="selectOffer(${p},${dv})">
+          <div class="pct">${mv.toFixed(1)}%</div>
+          <div class="net" style="color:${fg}">${fmtk(r.net_active)}</div>
+        </div>
+      </td>`;
+    }
+    tr.innerHTML=cells; tb.appendChild(tr);
+  }
+  updateSelectedOffer();
+}
+
+function selectOffer(pct,dur){
+  SEL_PCT=pct; SEL_DUR=dur;
+  renderMatrix();
+}
+
+function updateSelectedOffer(){
+  const r=computeAll(SEL_PCT/100,SEL_DUR);
+  const mv=r.margin_active*100;
+  document.getElementById('selected_offer').style.display='block';
+  document.getElementById('sel_pct').textContent=SEL_PCT+'%';
+  document.getElementById('sel_dur').textContent=SEL_DUR===60?'60 мес (lifetime)':SEL_DUR+' мес';
+  const mel=document.getElementById('sel_margin');
+  mel.textContent=mv.toFixed(1)+'%';
+  mel.style.color=mv>3?'var(--green)':(mv>=1?'var(--amber)':'var(--red)');
+  document.getElementById('sel_net').textContent=fmtk(r.net_active);
+}
+
+function renderScoring(){
+  const r=computeAll(SEL_PCT/100,SEL_DUR);
+  const name=document.getElementById('aff_name').value||'(без названия)';
+  const note=document.getElementById('aff_note').value;
+  document.getElementById('sc_name').textContent=name;
+  document.getElementById('sc_note').textContent=note||'—';
+  document.getElementById('sc_conditions').textContent=SEL_PCT+'% · '+
+    (SEL_DUR===60?'lifetime':SEL_DUR+' мес');
+
+  const mg=r.margin_active*100;
+  const badge=document.getElementById('sc_badge');
+  const avg_cch=(['a','b','c'].reduce((s,t)=>s+getTier(t).cch*getTier(t).n,0))/
+                Math.max(1,['a','b','c'].reduce((s,t)=>s+getTier(t).n,0));
+  const tot_n0=['a','b','c'].reduce((s,t)=>s+getTier(t).n,0);
+  const surv12=Math.round(tot_n0*Math.pow(1-avg_cch,11));
+  const surv_pct=tot_n0>0?Math.round(surv12/tot_n0*100):100;
+  let churn_warn='';
+  if(avg_cch>0.15) churn_warn=` ⚠ Churn ${Math.round(avg_cch*100)}%/мес — к M12 выживет ${surv_pct}% моделей.`;
+  else if(avg_cch>0.08) churn_warn=` Churn ${Math.round(avg_cch*100)}%/мес — к M12 останется ${surv_pct}% моделей.`;
+
+  let vt,vc,bt,bbg,bfg;
+  // aff_share = affiliate % of Spoilme gross revenue
+  const sp_fee_scoring=+document.getElementById('sp_fee').value/100;
+  const aff_share_scoring=(SEL_PCT/100)/sp_fee_scoring;
+  const aff_share_pct_s=Math.round(aff_share_scoring*100);
+  const thr3=getThresholds();
+  if(aff_share_scoring<=thr3.green){
+    vt=`✓ Выгодно — affiliate получает ${aff_share_pct_s}% дохода Spoilme (порог ${Math.round(thr3.green*100)}% для ${thr3.label}).${churn_warn}`;
+    vc='ok';bt='ВЫГОДНО';bbg='var(--green-bg)';bfg='var(--green)';
+  } else if(aff_share_scoring<=thr3.amber){
+    vt=`Приемлемо — affiliate получает ${aff_share_pct_s}% дохода Spoilme. Рассмотреть снижение %.${churn_warn}`;
+    vc='warn';bt='ПРИЕМЛЕМО';bbg='var(--amber-bg)';bfg='var(--amber)';
+  } else if(aff_share_scoring<1){
+    vt=`На грани — affiliate получает ${aff_share_pct_s}% дохода Spoilme. Ops риски не покрыты.${churn_warn}`;
+    vc='warn';bt='НА ГРАНИ';bbg='var(--amber-bg)';bfg='var(--amber)';
+  } else {
+    vt=`✗ Убыточно — affiliate fee превышает доход Spoilme.${churn_warn}`;
+    vc='bad';bt='УБЫТОЧНО';bbg='var(--red-bg)';bfg='var(--red)';
+  }
+  badge.textContent=bt;badge.style.background=bbg;badge.style.color=bfg;
+  document.getElementById('sc_verdict').textContent=vt;
+  document.getElementById('sc_verdict').className='verdict '+vc;
+
+  document.getElementById('sc_gmv').textContent=fmtk(r.tot_gmv);
+  document.getElementById('sc_gross').textContent=fmtk(r.gross);
+  document.getElementById('sc_aff').textContent='('+fmtk(r.aff_total)+')';
+  const sn=document.getElementById('sc_net');
+  sn.textContent=fmtk(r.sp_net);
+  sn.className='mv '+(r.sp_net>=0?'pos':'neg');
+
+  const mge=document.getElementById('sc_mg');
+  mge.textContent=mg.toFixed(1)+'%';
+  mge.className='big '+(mg>3?'pos':(mg>0?'amb':'neg'));
+  document.getElementById('sc_mgv').textContent=fmtk(r.sp_net/MONTHS)+'/мес';
+
+  // Deviation table
+  const aff_pcts=[1,2,3,4,5,6,7,8,9,10];
+  const devs=[-50,-30,-20,-10,0,10,20];
+  const dh=document.getElementById('dev_head');
+  const db=document.getElementById('dev_body');
+  dh.innerHTML='<tr><th>GMV vs заявленный</th>'+aff_pcts.map(p=>`<th>${p}% aff</th>`).join('')+'</tr>';
+  db.innerHTML='';
+  for(const dev of devs){
+    const tr=document.createElement('tr');
+    let cells=`<td style="${dev<0?'color:var(--red)':dev>0?'color:var(--green)':'font-weight:600'}">${dev>0?'+':''}${dev}%</td>`;
+    for(const p of aff_pcts){
+      const rr=computeAll(p/100,SEL_DUR,1+dev/100);
+      const aff_t=rr.merged.slice(0,rr.active_months).reduce((s,row)=>s+row.af,0);
+      const sp_t=rr.net_active;
+      // aff share = aff / (aff + sp_t) = aff / spoilme_gross
+      const spoilme_gross_t=rr.merged.slice(0,rr.active_months).reduce((s,r)=>s+r.gr,0);
+      const aff_share=spoilme_gross_t>0?aff_t/spoilme_gross_t:1;
+      // Dynamic threshold based on ACTUAL GMV (with deviation applied)
+      const a_=getTier('a'),b_=getTier('b'),c_=getTier('c');
+      const actual_gmv_m1=(a_.n*a_.gmv+b_.n*b_.gmv+c_.n*c_.gmv)*(1+dev/100);
+      let thr2;
+      if(actual_gmv_m1>=500000)      thr2={green:0.15,amber:0.24};
+      else if(actual_gmv_m1>=200000) thr2={green:0.20,amber:0.30};
+      else if(actual_gmv_m1>=50000)  thr2={green:0.25,amber:0.39};
+      else                           thr2={green:0.35,amber:0.49};
+      const cls=aff_share<=thr2.green?'cg':(aff_share<=thr2.amber?'ca':'cr');
+      const cur=Math.abs(p-SEL_PCT)<0.05&&dev===0?'style="outline:2px solid var(--blue);outline-offset:-2px;border-radius:3px"':'';
+      cells+=`<td class="${cls}" ${cur}>
+        <div style="font-size:10px;color:inherit;opacity:.7">Aff: ${fmtk(aff_t)}</div>
+        <div style="font-weight:600">${fmtk(sp_t)}</div>
+      </td>`;
+    }
+    tr.innerHTML=cells;db.appendChild(tr);
+  }
+
+  // Monthly table
+  const tbody=document.getElementById('sc_tbl');
+  tbody.innerHTML='';
+  const min_pay=+document.getElementById('min_pay').value||100;
+  let cutoff_month=null;
+  for(const row of r.merged){
+    if(row.af>0&&row.af<min_pay&&cutoff_month===null) cutoff_month=row.m;
+  }
+  const cn=document.getElementById('cutoff_note');
+  if(cutoff_month){
+    cn.style.display='block';
+    cn.style.cssText='display:block;background:rgba(226,75,74,0.1);color:#E24B4A;padding:.625rem .875rem;border-radius:var(--r-sm);font-size:13px;font-weight:500';
+    cn.textContent=`⚠ С M${cutoff_month} affiliate fee падает ниже $${min_pay}/мес — рассмотреть отключение.`;
+  } else { cn.style.display='none'; }
+
+  const show=[1,2,3,6,9,12,18,24,30,36,42,48,54,60];
+  let cum_aff=0;
+  for(const row of r.merged){
+    cum_aff+=row.af;
+    if(!show.includes(row.m)) continue;
+    const bold=[12,24,36,60].includes(row.m)?'font-weight:600':'';
+    const below=row.af>0&&row.af<min_pay;
+    const tr=document.createElement('tr');
+    tr.style.background=below?'rgba(226,75,74,0.07)':'';
+    const icon=row.m===cutoff_month?'🔴 ':'';
+    // compute fan payment = GMV + stripe
+    const sp_fee_v = +document.getElementById('sp_fee').value/100;
+    const proc_pct_v = +document.getElementById('proc_pct').value/100;
+    const proc_flat_v = +document.getElementById('proc_flat').value;
+    const fan_payment = row.g * (1 + proc_pct_v) + Math.round(row.active) * getTier('a').txn * proc_flat_v; // approx txn
+    const processing = fan_payment - row.g;
+    tr.innerHTML=`
+      <td style="${bold}">${icon}M${row.m}</td>
+      <td>${Math.round(row.active)}</td>
+      <td style="${bold}">${fmtk(row.g)}</td>
+      <td style="color:var(--text3);font-size:11px">(${fmtk(processing)})</td>
+      <td style="color:var(--blue);${bold}">${fmtk(row.gr)}</td>
+      <td style="color:${row.af>0?(below?'#E24B4A':'var(--red)'):'var(--text3)'}">${row.af>0?'('+fmtk(row.af)+')':'—'}</td>
+      <td style="color:var(--red)">${cum_aff>0?'('+fmtk(cum_aff)+')':'—'}</td>
+      <td style="color:${row.cm>=0?'var(--green)':'var(--red)'};${bold}">${row.cm>=0?fmtk(row.cm):'('+fmtk(-row.cm)+')'}</td>
+      <td style="color:${row.cum>=0?'var(--green)':'var(--red)'};font-weight:600">${row.cum>=0?fmtk(row.cum):'('+fmtk(-row.cum)+')'}</td>`;
+    tbody.appendChild(tr);
+  }
+
+  // Tier table
+  const ttbl=document.getElementById('tier_tbl');
+  ttbl.innerHTML='';
+  const tlabels=['Tier A (топ)','Tier B (средние)','Tier C (хвост)'];
+  const tcolors=['color:#F5A623','color:#4A9EDD','color:var(--text2)'];
+  const tot_gmv_all=r.tiers.reduce((s,t)=>s+t.tot_gmv,0);
+  r.tiers.forEach((t,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td style="${tcolors[i]}">${tlabels[i]}</td>
+      <td>${t.n0}</td><td>${Math.round(t.rows[59].active)}</td>
+      <td>${fmtk(t.tot_gmv)}</td>
+      <td>${tot_gmv_all>0?fmtp(t.tot_gmv/tot_gmv_all):'—'}</td>
+      <td>${fmtk(t.gross)}</td>
+      <td style="color:${t.net>=0?'var(--green)':'var(--red)'}">${fmtk(t.net)}</td>`;
+    ttbl.appendChild(tr);
+  });
+}
+
+// Bind step 1 inputs
+['sp_fee','proc_pct','proc_flat',
+ 'a_n','a_gmv','a_cch','a_txn',
+ 'b_n','b_gmv','b_cch','b_txn',
+ 'c_n','c_gmv','c_cch','c_txn'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',()=>{
+    // Explicitly set all slider values to ensure correct initialization
+const sliderDefaults = {
+  'sp_fee': 20, 'proc_pct': 3.6, 'proc_flat': 0.30,
+  'a_n': 2,  'a_gmv': 8000, 'a_cch': 3, 'a_txn': 6,
+  'b_n': 5,  'b_gmv': 2500, 'b_cch': 5, 'b_txn': 4,
+  'c_n': 8,  'c_gmv': 500,  'c_cch': 8, 'c_txn': 2,
+};
+Object.entries(sliderDefaults).forEach(([id, val]) => {
+  const el = document.getElementById(id);
+  if(el && !el.value) el.value = val;
+});
+renderStep1();
+    if(document.getElementById('step2').classList.contains('active')) renderMatrix();
+    if(document.getElementById('step3').classList.contains('active')) renderScoring();
+  });
+});
+document.getElementById('min_pay').addEventListener('input',()=>{
+  if(document.getElementById('step3').classList.contains('active')) renderScoring();
+});
+
+// Explicitly set all slider values to ensure correct initialization
+const sliderDefaults = {
+  'sp_fee': 20, 'proc_pct': 3.6, 'proc_flat': 0.30,
+  'a_n': 2,  'a_gmv': 8000, 'a_cch': 3, 'a_txn': 6,
+  'b_n': 5,  'b_gmv': 2500, 'b_cch': 5, 'b_txn': 4,
+  'c_n': 8,  'c_gmv': 500,  'c_cch': 8, 'c_txn': 2,
+};
+Object.entries(sliderDefaults).forEach(([id, val]) => {
+  const el = document.getElementById(id);
+  if(el && !el.value) el.value = val;
+});
+renderStep1();
+</script>
+</body>
+</html>
